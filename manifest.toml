@@ -110,7 +110,7 @@ command = ["{bin}", "--version"]
 regex = "^NVIM v(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [neovim.linux.x86_64]
-sha256 = "31cf85945cb600d96cdf69f88bc68bec814acbff50863c5546adef3a1bcef260"
+sha256 = "bb488a65a18b75c4bf35f128ac91b962eab845ba0e89685f33609b70f6090a12"
 
 
 [neovim.macos]
@@ -124,17 +124,17 @@ command = ["{bin}", "--version"]
 regex = "^NVIM v(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [neovim.macos.aarch64]
-sha256 = "eeddee1009734f9071266e6b1b8a70308cb60cbcc45f5e1c1023adc471450fee"
+sha256 = "465d836c7a5bf950f026c4f2debc4764f5699a26e56f431da098bcbbfeab2c70"
 
 [neovim.macos.x86_64]
 asset = "nvim-macos-x86_64.tar.gz"
 bin = "nvim-macos-x86_64/bin/nvim"
-sha256 = "728321db960a9b6af6c03881892a6abfd743bf759bc62d233f52fa1be64ace3c"
+sha256 = "1a50e1483158dd5a12e7ebdbdef194848950e25589e948ddfa00ec02fd49c7b5"
 
 [neovim.linux.aarch64]
 asset = "nvim-linux-arm64.tar.gz"
 bin = "nvim-linux-arm64/bin/nvim"
-sha256 = "f697d4e4582b6e4b5c3c26e76e06ce26efa08ba1768e03fd2733fcc422bb0490"
+sha256 = "30a7b798b35426f6d3197c6b780f6f3860125c14f8cc12d10df1d43e60aee4eb"
 
 [helix]
 [helix.linux]
@@ -407,7 +407,7 @@ command = ["{bin}", "--version"]
 regex = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [zls.linux.x86_64]
-sha256 = "3bb38f522cb23213e8c075ac6b170273fe49b4274b8c12b034cc496407400067"
+sha256 = "7f3f993d61134b7db0d2f26f5e4a9e20d20c96521bae11d667ff78bbca97e357"
 
 
 [zls.macos]
@@ -421,16 +421,16 @@ command = ["{bin}", "--version"]
 regex = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [zls.macos.aarch64]
-sha256 = "a6b3f1b10d77f37f3b9d962093f030334b083f48eb2607a4b3ccb72de2958133"
+sha256 = "777df2d16f5ca9d9d77ee2f10db47e90b474039f008bf735c0066cc70c498d91"
 
 [zls.macos.x86_64]
 # 此前 asset 被误写成 aarch64 的包名，sha256 也对不上当前钉版的任何产物
 # （既非归档哈希也非解包后二进制哈希，是残留值）——Intel Mac 上必然失败。
 asset = "zls-x86_64-macos.tar.xz"
-sha256 = "b76aa724be3f69799f08063f84e93b8b5925f6bf6007f251a2fbea4f9fc244dd"
+sha256 = "996bd864095208728096ec5b879fffb7ec5c125df70793cfb151e2838cac8abb"
 
 [zls.linux.aarch64]
-sha256 = "a2daa860a0e0cd1410491ff9703c6aaca96defd833b88af6a9811d6ff04fc13b"
+sha256 = "6d2f2de1dd4c62b6f8ab2272aebdf701032a4789204a050f099543cfd152057a"
 
 [lua-lsp]
 [lua-lsp.linux]
@@ -493,7 +493,7 @@ command = ["{bin}", "-V"]
 regex = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [cargo-binstall.linux.x86_64]
-sha256 = "1f72931713e9091478538c6c78c3f11f205b4f6f394f35e61835036b23929d2a"
+sha256 = "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609"
 
 
 [cargo-binstall.macos]
@@ -507,15 +507,15 @@ command = ["{bin}", "-V"]
 regex = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [cargo-binstall.macos.aarch64]
-sha256 = "b027e09e54431e56a75ce63858a798e1bfd9cd5fa62894186d46808d50b31335"
+sha256 = "f33afe9a60170a0c8771a72c1d007ec7893ac16fccf938ed876d2b132f6dbd2a"
 
 [cargo-binstall.macos.x86_64]
 asset = "cargo-binstall-x86_64-apple-darwin.zip"
-sha256 = "8f194ca2bf4bfe42fa70763e2f1227e7fd617d814fd12bf81dd2e09e380b0134"
+sha256 = "8d48cf01932b414ca827e00c37b0aabcd583e3bed2d8aa0d0e860003dade4ea6"
 
 [cargo-binstall.linux.aarch64]
 asset = "cargo-binstall-aarch64-unknown-linux-musl.tgz"
-sha256 = "19ef7a058397f83d6b2cc83727fb8d38babd8ad657210c921b7771a9e8b3a6fb"
+sha256 = "0c68315ba8b896fdcade22d1b570466a5c0f042bf16f7ca7f45a1cec6b47157f"
 
 # ============================================================
 # CLI Tools (cargo-install, locked)

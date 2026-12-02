@@ -301,6 +301,25 @@ All notable changes to this project will be documented in this file.
     为尚未实现的建议形态，避免读者按图索骥找不到该文件
 
 ### Changed
+- **按安全审查结果升级 6 个钉版工具**（2026-12-02，依据
+  `.tmp/supply-chain-watch/candidate-update-review-2026-12-02.md`）：
+  - `cargo-binstall` 1.25.3 → 1.29.0：公告 GHSA-jxjx-4v2j-96qg 修复范围 ≤1.25.2，
+    但 1.25.3 发布于修复合入（2026-10-13）之前，实际仍暴露；新版另清除帮助输出与安装记录中的凭据
+  - `bat` 0.26.1 → 0.27.0：新增 `--sanitize` 清洗不可信输入，修复 `$LESSOPEN` 模板注入与文件名转义注入
+  - `uv` 0.13.10 → 0.13.12：0.13.10 即 GHSA-vjvj-3m3f-fgmm 的修复版；0.13.11 修复凭据按 URL 前缀选择
+  - `mise` 2026.11.12 → 2026.12.0：跨过 2026.11.15 的安全加固（信任边界、下载校验 fail-closed、
+    移除 `ubi:` 后端）；本仓 `mise/config.toml` 未使用被移除的配置写法
+  - `neovim` v0.12.2 → v0.12.7：区间含路径补全注入、spellfile 内存安全、Netrw/rmd 语法注入等 `[security]` 补丁
+  - `zls` 0.15.1 → 0.16.1：0.17.0 绑定 Zig 0.17 且带未修复回归，本仓 Zig 固定 0.16.0，故取同系列修复版
+  - 同步 `manifest.toml` 中 12 个平台 SHA256（cargo-binstall / neovim / zls 各 4 平台）与
+    `scripts/install-uv.sh` 的默认版本
+  - 验证：12 个制品逐一下载比对 SHA256 与上游 digest 一致；新二进制实测 `cargo-binstall -V`=1.29.0、
+    `nvim --version`=v0.12.7、`zls --version`=0.16.1 均匹配 manifest 版本探测正则；
+    `check-manifest-platforms.sh` 三平台通过，离线回归 12/12 通过；
+    Docker 干净环境构建成功并按 CI 语义部署 32/32，镜像内验证 57 通过 / 0 失败 / 0 警告，
+    六个工具版本与钉版一致
+  - `ripgrep` 保持 15.2.0：16.0.0 的 `-g` 回归（上游 issue #3642）尚未修复
+
 - **npm / Python 正式依赖全部迁入哈希锁模式（全平台锁）**：7 个 npm 工具
   （`typescript-lsp`、`yaml-lsp`、`bash-lsp`、`codex`、`pi-coding-agent`、`dsh`、`qwen-code`）
   与 2 个 Python 工具（`pyright`、`tomlq`）改由 `npm-locked` / `python-locked` 安装；
