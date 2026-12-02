@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# 本地 main → ali/main（私仓）→ 扫描 → origin/main（公开仓）
+# 本地 main → ali/main（私仓，细粒度历史）
+#            → 扫描 → origin/main（公仓，每次同步一个压缩提交）
+#
+# 公仓与私仓历史独立：公仓每次只追加一个快照提交，父提交是公仓当前 head，
+# 内容等于「上次同步点 → 本地 main」的净变化。
 #
 # 用法:
-#   ./scripts/sync-to-public.sh            # 推送私仓；扫描通过再推公开仓
+#   ./scripts/sync-to-public.sh            # 推送私仓；扫描通过再推公仓
 #   ./scripts/sync-to-public.sh --dry-run  # 只扫描与报告，不推送
 #   ./scripts/sync-to-public.sh --self-test# 校验扫描规则本身
 #
-# 退出码: 0 已同步或无需同步 / 2 公开扫描命中 / 3 分叉（需人工处理） / 4 拉取或推送失败
-# 报告: .tmp/sync-public/<日期>.md
+# 退出码: 0 已同步或无需同步 / 2 扫描命中 / 3 分叉或状态异常 / 4 拉取或推送失败
+# 报告: .tmp/sync-public/<日期>.md  状态: .tmp/sync-public/state.json
 
 set -uo pipefail
 
@@ -20,6 +24,7 @@ LOCAL_REF=main
 STAMP=$(date +%F)
 REPORT_DIR="$ROOT/.tmp/sync-public"
 REPORT="$REPORT_DIR/$STAMP.md"
+STATE="$REPORT_DIR/state.json"
 EXTRA_PATTERNS="$REPORT_DIR/extra-patterns.txt"
 mkdir -p "$REPORT_DIR"
 
@@ -33,8 +38,7 @@ for arg in "$@"; do
     esac
 done
 
-# ── 扫描规则 ──
-# 通用规则写在脚本里；主机相关条目放在被忽略的 extra-patterns.txt，避免脚本自身命中。
+# ── 扫描规则（作用于净差异的新增行、变更路径与提交信息） ──
 scan_text() {
     {
         grep -nEi \
@@ -64,7 +68,6 @@ scan_paths() {
 
 if [ "$SELF_TEST" -eq 1 ]; then
     fail=0
-    # 运行时拼装，避免源码里出现可被门禁命中的字面量
     fake_token="ghp_""0123456789abcdefghijklmnopqrstuvwxyz"
     fake_key="-----BEGIN ""OPENSSH ""PRIVATE KEY-----"
     fake_ip="10.""1.2.3"
@@ -99,6 +102,17 @@ fetch_remote() {
     return 1
 }
 
+state_get() {
+    [ -f "$STATE" ] || return 0
+    python3 - "$STATE" "$1" <<'PY'
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))
+except Exception:
+    print("")
+PY
+}
+
 if [ "$(git rev-parse --abbrev-ref HEAD)" != "$LOCAL_REF" ]; then
     echo "VERDICT: WRONG_BRANCH (checkout $LOCAL_REF first)"
     exit 3
@@ -117,7 +131,7 @@ LOCAL_SHA=$(git rev-parse "$LOCAL_REF")
 PRIVATE_SHA=$(git rev-parse "$PRIVATE_REMOTE/main" 2>/dev/null || echo "")
 PUBLIC_SHA=$(git rev-parse "$PUBLIC_REMOTE/main" 2>/dev/null || echo "")
 
-# ── 1. 私仓：先备份 ──
+# ── 1. 私仓：细粒度历史，先备份 ──
 PRIVATE_PUSHED=no
 if [ "$PRIVATE_SHA" != "$LOCAL_SHA" ]; then
     if [ -n "$PRIVATE_SHA" ] && ! git merge-base --is-ancestor "$PRIVATE_SHA" "$LOCAL_SHA"; then
@@ -133,32 +147,43 @@ if [ "$PRIVATE_SHA" != "$LOCAL_SHA" ]; then
     fi
 fi
 
-# ── 2. 公开仓：先扫后推 ──
-if [ "$PUBLIC_SHA" = "$LOCAL_SHA" ]; then
-    echo "VERDICT: UP_TO_DATE (local=$LOCAL_SHA private_pushed=$PRIVATE_PUSHED)"
-    exit 0
+# ── 2. 公仓：独立历史，按次压缩成一个快照提交 ──
+if [ -z "$PUBLIC_SHA" ]; then
+    echo "VERDICT: NO_PUBLIC_REF ($PUBLIC_REMOTE/main missing)"
+    exit 4
 fi
 
-if [ -n "$PUBLIC_SHA" ] && ! git merge-base --is-ancestor "$PUBLIC_SHA" "$LOCAL_SHA"; then
-    echo "VERDICT: DIVERGED_PUBLIC (origin/main $PUBLIC_SHA is not an ancestor of local $LOCAL_SHA)"
+LAST_PUBLIC=$(state_get public_sha)
+LAST_PRIVATE=$(state_get private_sha)
+
+# 公仓只允许被本机制追加：head 与上次记录的同步点不一致就停
+if [ -n "$LAST_PUBLIC" ] && [ "$PUBLIC_SHA" != "$LAST_PUBLIC" ]; then
+    echo "VERDICT: DIVERGED_PUBLIC (origin/main $PUBLIC_SHA != last synced $LAST_PUBLIC)"
     exit 3
 fi
 
-BASE=${PUBLIC_SHA:-$(git rev-list --max-parents=0 "$LOCAL_SHA" | tail -1)}
-RANGE="$BASE..$LOCAL_SHA"
+if git diff --quiet "$PUBLIC_SHA" "$LOCAL_SHA" -- .; then
+    echo "VERDICT: UP_TO_DATE (tree identical, private_pushed=$PRIVATE_PUSHED)"
+    exit 0
+fi
 
-CHANGED_FILES=$(git diff --name-only "$RANGE" | head -500)
-ADDED_LINES=$(git diff --unified=0 "$RANGE" -- . | grep -E '^\+' | grep -vE '^\+\+\+' | sed 's/^+//')
+CHANGED_FILES=$(git diff --name-only "$PUBLIC_SHA" "$LOCAL_SHA" | head -500)
+ADDED_LINES=$(git diff --unified=0 "$PUBLIC_SHA" "$LOCAL_SHA" -- . | grep -E '^\+' | grep -vE '^\+\+\+' | sed 's/^+//')
+if [ -n "$LAST_PRIVATE" ] && git cat-file -e "$LAST_PRIVATE" 2>/dev/null; then
+    COMMIT_TEXT=$(git log --format='%s%n%b' "$LAST_PRIVATE..$LOCAL_SHA" | head -200)
+else
+    COMMIT_TEXT=$(git log --format='%s%n%b' -20 "$LOCAL_SHA")
+fi
 
 PATH_HITS=$(printf '%s\n' "$CHANGED_FILES" | scan_paths)
 TEXT_HITS=$(printf '%s\n' "$ADDED_LINES" | scan_text)
-MSG_HITS=$(git log --format=%B "$RANGE" | scan_text)
+MSG_HITS=$(printf '%s\n' "$COMMIT_TEXT" | scan_text)
 
 if [ -n "$PATH_HITS" ] || [ -n "$TEXT_HITS" ] || [ -n "$MSG_HITS" ]; then
     {
         echo "# 公开同步被拦截 $STAMP"
         echo
-        echo "本地 main: \`$LOCAL_SHA\`，公开 main: \`${PUBLIC_SHA:-none}\`，范围 \`$RANGE\`"
+        echo "本地 main: \`$LOCAL_SHA\`，公开 main: \`$PUBLIC_SHA\`"
         echo "私仓推送: $PRIVATE_PUSHED"
         echo
         [ -n "$PATH_HITS" ] && { echo "## 敏感文件路径"; printf '%s\n' "$PATH_HITS" | head -40; echo; }
@@ -170,13 +195,32 @@ if [ -n "$PATH_HITS" ] || [ -n "$TEXT_HITS" ] || [ -n "$MSG_HITS" ]; then
     exit 2
 fi
 
+COUNT=$(git rev-list --count "${LAST_PRIVATE:-$LOCAL_SHA}^..$LOCAL_SHA" 2>/dev/null || echo "?")
+if [ -n "$LAST_PRIVATE" ] && git cat-file -e "$LAST_PRIVATE" 2>/dev/null; then
+    COUNT=$(git rev-list --count "$LAST_PRIVATE..$LOCAL_SHA")
+    SUBJECTS=$(git log --format='- %s' "$LAST_PRIVATE..$LOCAL_SHA" | head -30)
+else
+    COUNT=1
+    SUBJECTS="- $(git log -1 --format=%s "$LOCAL_SHA")"
+fi
+
+MSG=$(printf 'sync: %s from private main (%s commits)\n\n%s\n' "$STAMP" "$COUNT" "$SUBJECTS")
+
 if [ "$DRY_RUN" -eq 1 ]; then
-    echo "VERDICT: CLEAN_DRY_RUN (private_pushed=$PRIVATE_PUSHED, would push $(git rev-list --count "$RANGE") commits)"
+    echo "VERDICT: CLEAN_DRY_RUN (private_pushed=$PRIVATE_PUSHED, would add 1 snapshot commit covering $COUNT commits)"
     exit 0
 fi
 
-if git push --quiet "$PUBLIC_REMOTE" "$LOCAL_SHA:refs/heads/main"; then
-    echo "VERDICT: PUSHED (private=$PRIVATE_PUSHED, public $(git rev-list --count "$RANGE") commits, $LOCAL_SHA)"
+TREE=$(git rev-parse "$LOCAL_SHA^{tree}")
+SNAPSHOT=$(printf '%s' "$MSG" | git commit-tree "$TREE" -p "$PUBLIC_SHA")
+
+if git push --quiet "$PUBLIC_REMOTE" "$SNAPSHOT:refs/heads/main"; then
+    python3 - "$STATE" "$SNAPSHOT" "$LOCAL_SHA" "$STAMP" <<'PY'
+import json, sys
+json.dump({"public_sha": sys.argv[2], "private_sha": sys.argv[3], "synced_at": sys.argv[4]},
+          open(sys.argv[1], "w"), indent=2)
+PY
+    echo "VERDICT: PUSHED (private=$PRIVATE_PUSHED, snapshot $SNAPSHOT covering $COUNT commits)"
     exit 0
 fi
 

@@ -56,3 +56,7 @@ The platform guard accepts a universal lock only when its `platforms` list cover
 Pass condition:
 - Image `dotfiles:test` is built successfully
 - Verify script exits with code `0` and shows `失败: 0`
+
+## Public repo sync
+
+`./scripts/sync-to-public.sh` pushes local `main` to the private remote first, then publishes the public remote as an independent history: each run appends exactly one snapshot commit whose tree equals local `main` and whose parent is the current public head. A privacy scan covers the net tree diff and the private commits folded into the snapshot; any hit leaves a report in `.tmp/sync-public/<date>.md` and pushes nothing. `--self-test` checks the scanner rules, `--dry-run` reports without pushing.
