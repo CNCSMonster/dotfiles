@@ -100,6 +100,7 @@ GitHub Actions 共 4 个 workflow，覆盖改动验证与镜像发布：
 | 构建 Docker 镜像 | `scripts/docker-build-test.sh` | `docker build ...` |
 | 验证镜像内容 | `scripts/verify-docker-build.sh` | `docker run ...` |
 | 改 `manifest.toml`/`tools.toml` 后校验平台覆盖 | `scripts/check-manifest-platforms.sh` | 手工逐平台 dry-run |
+| 同步本地 `main` 到私仓与公开仓 | `scripts/sync-to-public.sh` | 手工 `git push` 到两个远端 |
 
 脚本会自动处理：网络重试、GitHub API 限额（token 注入）、内存/CPU 限制、镜像源切换。
 CI 用的就是同一套脚本，本地 = CI 行为。

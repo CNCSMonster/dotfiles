@@ -195,19 +195,23 @@ if [ -n "$PATH_HITS" ] || [ -n "$TEXT_HITS" ] || [ -n "$MSG_HITS" ]; then
     exit 2
 fi
 
-COUNT=$(git rev-list --count "${LAST_PRIVATE:-$LOCAL_SHA}^..$LOCAL_SHA" 2>/dev/null || echo "?")
+COUNT=initial
+SUBJECTS=""
+HEADER="sync: $STAMP from private main (initial snapshot)"
 if [ -n "$LAST_PRIVATE" ] && git cat-file -e "$LAST_PRIVATE" 2>/dev/null; then
     COUNT=$(git rev-list --count "$LAST_PRIVATE..$LOCAL_SHA")
     SUBJECTS=$(git log --format='- %s' "$LAST_PRIVATE..$LOCAL_SHA" | head -30)
-else
-    COUNT=1
-    SUBJECTS="- $(git log -1 --format=%s "$LOCAL_SHA")"
+    HEADER="sync: $STAMP from private main ($COUNT commits)"
 fi
 
-MSG=$(printf 'sync: %s from private main (%s commits)\n\n%s\n' "$STAMP" "$COUNT" "$SUBJECTS")
+if [ -n "$SUBJECTS" ]; then
+    MSG=$(printf '%s\n\n%s\n' "$HEADER" "$SUBJECTS")
+else
+    MSG=$(printf '%s\n' "$HEADER")
+fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
-    echo "VERDICT: CLEAN_DRY_RUN (private_pushed=$PRIVATE_PUSHED, would add 1 snapshot commit covering $COUNT commits)"
+    echo "VERDICT: CLEAN_DRY_RUN (private_pushed=$PRIVATE_PUSHED, would add 1 snapshot commit, private commits=$COUNT)"
     exit 0
 fi
 
@@ -220,7 +224,7 @@ import json, sys
 json.dump({"public_sha": sys.argv[2], "private_sha": sys.argv[3], "synced_at": sys.argv[4]},
           open(sys.argv[1], "w"), indent=2)
 PY
-    echo "VERDICT: PUSHED (private=$PRIVATE_PUSHED, snapshot $SNAPSHOT covering $COUNT commits)"
+    echo "VERDICT: PUSHED (private=$PRIVATE_PUSHED, snapshot $SNAPSHOT, private commits=$COUNT)"
     exit 0
 fi
 
