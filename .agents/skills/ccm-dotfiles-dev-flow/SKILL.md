@@ -1,5 +1,5 @@
 ---
-name: dotfiles-dev-flow
+name: ccm-dotfiles-dev-flow
 description: 本仓库（dotfiles）的开发与发布流程：私仓细粒度提交、公仓独立快照同步、隐私门禁与失败处理。当任务涉及提交/推送本仓库、同步公仓、或询问"开发流程/发布流程/仓库角色"时使用。
 ---
 
