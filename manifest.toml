@@ -573,7 +573,7 @@ command = ["{bin}", "--version"]
 regex = "^starship (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [starship.linux.x86_64]
-sha256 = "3b94758850901717eb36aa1b53f8492c1322506ec6d41273bc6151e79ed8e4a1"
+sha256 = "354eb37cf2e7ccbaead900d07e7b2f20e3e981ad0b2e6ea1390572fc5cb1d136"
 
 
 [starship.macos]
@@ -586,15 +586,15 @@ command = ["{bin}", "--version"]
 regex = "^starship (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
 
 [starship.macos.aarch64]
-sha256 = "5362da8cb2928f98f3ce0ffda697cf0f8de70081db000dae316d6d3a404f6cf0"
+sha256 = "216b41285a4e07ba8029ecc3e084f7c695186c274f4ae157d8787de25d93498e"
 
 [starship.macos.x86_64]
 asset = "starship-x86_64-apple-darwin.tar.gz"
-sha256 = "344e4d38787e0aa86dd522ae5462e6fb6da1227691f81a79ffed480a4563ccb3"
+sha256 = "bd4eca9c15938f848002e8c87b33d5a6eb15d4126e20049482bbd1186623a55c"
 
 [starship.linux.aarch64]
 asset = "starship-aarch64-unknown-linux-musl.tar.gz"
-sha256 = "341f5cbf24699fa0b27ec88965ad25f862ea09e15d35a543fd6ffdff1d2aa00d"
+sha256 = "d29296faadd11db877086492dca0a3e8bb042ddaf9c3501323102a35ea20a499"
 
 [zoxide]
 [zoxide.linux]
