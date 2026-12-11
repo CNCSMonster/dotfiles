@@ -31,7 +31,6 @@ Run these without installing project tools or modifying deployed configuration:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tool-installer/tests -t tool-installer
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s .tmp/supply-chain-watch -p test_audit.py
 python3 -B scripts/test-check-tool-updates.py
 python3 -B scripts/test-check-manifest-platforms.py
 bash scripts/test-setup-xdotter.sh
