@@ -125,6 +125,7 @@ check_version git
 check_version curl
 check_version wget
 check_version fzf
+check_version btop
 check_version rg "ripgrep"
 check_version zsh
 check_version python3

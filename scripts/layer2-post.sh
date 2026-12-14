@@ -416,6 +416,7 @@ main() {
 
     _record "Helix runtime" install_helix_runtime
     _record "Yazi 插件" install_yazi_plugins
+    _record "Zsh 插件" python3 "$SCRIPT_DIR/install-zsh-plugins.py"
     _record "LLVM / clangd" install_llvm
     _record "字体缓存" refresh_fonts
     _record "git 全局配置 include" ensure_git_config_include

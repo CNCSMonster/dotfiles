@@ -74,6 +74,7 @@ depends = ["build-base", "cargo-binstall"]
 
 # ── Layer 1c: 用户工具（精确锁定，跨平台一致）──
 [user-tools]
+"btop@v1.4.8" = "系统资源监控"
 "gh@v2.106.0" = "GitHub CLI"
 "ripgrep@15.2.0" = "快速 grep"
 "codanna@v0.17.1" = "Tree-sitter AST 代码语义搜索"

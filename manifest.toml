@@ -9,7 +9,8 @@
 [_github-release]
 github_mirrors = ["https://ghfast.top", "https://mirror.ghproxy.com"]
 timeout = 120
-retry = 3
+# 每个源失败后只重试一次，避免不可达的镜像长时间阻塞后续源。
+retry = 1
 
 # ============================================================
 # Experience / optional tools
@@ -38,7 +39,7 @@ pkg = """
     python3 curl wget gnupg software-properties-common
     build-essential gcc g++ clang cmake ninja-build pkg-config
     libssl-dev libbz2-dev libreadline-dev libsqlite3-dev liblzma-dev
-    libclang-dev libicu-dev unzip iproute2 fzf zsh tree git htop
+    libclang-dev libicu-dev unzip iproute2 fzf zsh tree git
     bubblewrap libarchive-tools 7zip graphviz
     """
 [system-packages.macos]
@@ -248,6 +249,24 @@ sha256 = "f43a04a5ffe0717e2e39d7591cbc50db24c6c38d09d0ea4998be27cd197758e3"
 asset = "gh_2.106.0_linux_arm64.tar.gz"
 bin = "gh_2.106.0_linux_arm64/bin/gh"
 sha256 = "5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67"
+
+[btop]
+[btop.linux]
+manager = "github-release"
+repo = "aristocratos/btop"
+asset = "btop-x86_64-unknown-linux-musl.tar.gz"
+bin = "btop/bin/btop"
+[btop.linux.version_probe]
+command = ["{bin}", "--version"]
+regex = '^btop version: (?:\x1b\[[0-9;]*m)*(?P<version>\d+\.\d+\.\d+)(?:\+[\w.-]+)?(?:\x1b\[[0-9;]*m)*(?=\s|$)'
+[btop.linux.x86_64]
+sha256 = "af589cf82cc9ea9c29ce050b9239a13bef2d1492256d476156e1054a42ce89ad"
+[btop.linux.aarch64]
+asset = "btop-aarch64-unknown-linux-musl.tar.gz"
+sha256 = "95328e26ab08f42033af26628e2d169206a5a420f35669ce17459ef85114c14c"
+[btop.macos]
+manager = "script"
+path = "scripts/install-btop.py"
 
 [ripgrep]
 [ripgrep.linux]

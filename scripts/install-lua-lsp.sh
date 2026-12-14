@@ -73,7 +73,8 @@ lua_url="https://github.com/LuaLS/lua-language-server/releases/download/${VERSIO
 candidates="$("$SCRIPT_DIR/github-mirror-urls.sh" "$lua_url")" || exit "$?"
 while IFS= read -r cand; do
     echo "尝试下载: $cand"
-    if download_asset "$cand" "$TMP_DIR/$ASSET"; then
+    if download_asset "$cand" "$TMP_DIR/$ASSET" &&
+       tar -tzf "$TMP_DIR/$ASSET" >/dev/null 2>&1; then
         downloaded=true
         break
     fi

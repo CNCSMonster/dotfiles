@@ -90,4 +90,13 @@ PATH="$TMP/curl-only" MODE=download-success HOME="$TMP/mac" bash "$TMP/scripts/i
 [[ -x "$TMP/mac/.local/bin/lua-language-server" ]] || fail 'curl-only Lua installation skipped'
 [[ $(wc -l <"$DOWNLOAD_LOG") -eq 2 ]] || fail 'curl fallback lost mirror ordering'
 grep -q 'second.example/.*darwin-arm64.tar.gz$' "$DOWNLOAD_LOG" || fail 'wrong macOS asset'
-echo 'PASS: 8 isolated offline caller checks'
+cat >"$TMP/curl-only/tar" <<'MOCK'
+#!/bin/bash
+[[ $(wc -l <"$DOWNLOAD_LOG") -ge 3 ]]
+MOCK
+ln -s "$(type -P wc)" "$TMP/curl-only/wc"
+printf '#!/bin/bash\necho "${!#}" >>"$DOWNLOAD_LOG"\n' >"$TMP/curl-only/curl"
+: >"$DOWNLOAD_LOG"
+PATH="$TMP/curl-only" HOME="$TMP/truncated" bash "$TMP/scripts/install-lua-lsp.sh" >/dev/null
+[[ -x "$TMP/truncated/.local/bin/lua-language-server" ]] || fail 'corrupt archive stopped fallback'
+echo 'PASS: 9 isolated offline caller checks'

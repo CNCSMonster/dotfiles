@@ -33,3 +33,6 @@ fi
 ' _ "$ROOT" "$mode" >/dev/null
 done
 echo 'PASS: optional summary semantics / conditional main propagates deploy failure'
+if bash -c 'source "$1/setup.sh"; do_install() { return 42; }; check_repo_pollution() { :; }; if main --install; then exit 0; else exit 1; fi' _ "$ROOT"; then
+    echo 'FAIL: installation failure hidden by pollution check'; exit 1
+fi

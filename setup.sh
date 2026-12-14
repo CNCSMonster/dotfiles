@@ -28,6 +28,7 @@ usage() {
     echo "  --deploy      仅配置部署（xdotter）"
     echo "  --install     仅 Layer 1：tool-installer 安装工具"
     echo "  --post        仅 Layer 2：后置脚本"
+    echo "  --verify      检查开发工具命令和关键版本探针"
     echo "  --dry-run     显示 tool-installer 安装计划"
 }
 
@@ -411,9 +412,21 @@ do_install() {
     trap '_install_cleanup; exit 130' INT
     trap '_install_cleanup; exit 143' TERM
 
-    # set -e：安装失败时退出码自然传播
-    tool-installer install dev
+    local rc=0
+    tool-installer install dev || rc=$?
     _install_cleanup
+    if [ "$rc" -ne 0 ]; then
+        echo '安装中断，修复网络或依赖后运行 ./setup.sh --install，再运行 ./setup.sh --post' >&2
+        return "$rc"
+    fi
+    verify_tools
+}
+
+verify_tools() {
+    if [ -f "$HOME/.config/shells/common/env.sh" ]; then
+        source "$HOME/.config/shells/common/env.sh"
+    fi
+    python3 "$SCRIPT_DIR/scripts/verify-tools.py"
 }
 
 do_post() {
@@ -434,11 +447,12 @@ main() {
             if [ "$DEPLOY_CONFLICT" = true ]; then exit 1; fi
             ;;
         --install)
-            do_install
+            do_install || return $?
             # 安装器写穿 symlink 仍是仓库污染的主要来源，因此与完整安装一样做检测。
             check_repo_pollution
             ;;
         --post)      do_post ;;
+        --verify)    verify_tools ;;
         --dry-run)
             # dry-run 只读：直接用仓库内 zipapp，不经 _ensure_tool_installer
             # （后者会写 ~/.local/bin，必要时还会 apt 装 python3，与"预览"语义不符）。
@@ -456,8 +470,8 @@ main() {
             preflight_sudo
             do_bootstrap
             do_deploy || return 1
-            do_install
-            do_post
+            do_install || return $?
+            do_post || return $?
             check_repo_pollution
             echo ""
             if [ "$DEPLOY_CONFLICT" = true ]; then

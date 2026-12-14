@@ -26,7 +26,7 @@ if [[ "$OS" == "Darwin" ]]; then
         }
     fi
     echo "通过 Homebrew 安装系统基础包与构建工具链..."
-    # gh、ripgrep → user-tools 模块 (github-release 精确锁定)
+    # btop、gh、ripgrep → user-tools 模块（精确锁定）
     brew install python3 fzf tree git || {
         echo "⚠️  Homebrew 基础包安装失败" >&2
         exit 1

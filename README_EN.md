@@ -21,6 +21,8 @@
 **Shell Environment**
 zsh + zcomet plugin manager + starship prompt + zoxide (smart cd) + fzf (fuzzy finder) + eza (modern ls) + bat (modern cat) + fd (modern find) + ripgrep (modern grep)
 
+Run `btop` to monitor system resources on Linux, WSL and macOS.
+
 **Editors**
 Helix — modern modal editor with LSP servers for 9 languages: TypeScript, Python, Go, Zig, Lua, Bash, YAML, TOML, Markdown
 
