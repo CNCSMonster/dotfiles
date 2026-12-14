@@ -42,6 +42,31 @@ printf '%s\n' "$SELECTED"''')
     dash.mkdir()
     zsh = shutil.which('zsh')
     assert zsh, 'zsh is required for the fj compatibility regression'
+    # A minimal macOS login PATH lacks /usr/local/sbin. Keep Homebrew ahead
+    # of Apple tools while retaining the Linux system-path fallback.
+    mock('uname', 'echo "$TEST_OS"')
+    for shell in ([zsh, '-f'], ['/bin/bash', '--noprofile', '--norc']):
+        for os_name, suffix, expected in (
+            ('Darwin', '', 'custom'),
+            ('Linux', '', 'system'),
+            ('Linux', ':/usr/local/sbin', 'custom'),
+            ('Linux', ':/usr/local/sbin-tools', 'system'),
+        ):
+            result = run('''
+                . "$ENV_SCRIPT"
+                case ":$PATH:" in
+                    *:"$TEST_BIN":*:/usr/bin:*) order=custom ;;
+                    *:/usr/bin:*:"$TEST_BIN":*) order=system ;;
+                    *) exit 2 ;;
+                esac
+                printf '%s\\n' "$order"
+            ''', {'TEST_OS': os_name, 'TEST_BIN': str(bin),
+                  'ENV_SCRIPT': str(root / 'shells/common/env.sh'),
+                  'PATH': f'{bin}:/bin:/usr/bin{suffix}'}, shell)
+            assert_ok(result)
+            assert result.stdout.strip().splitlines()[-1] == expected, (
+                os_name, suffix, shell[0])
+    (bin / 'uname').unlink()
     shells = [('/bin/bash', ['/bin/bash', '--noprofile', '--norc']), (zsh, [zsh, '-f'])]
     for name, shell in shells:
         for args, query, selected, expected in [

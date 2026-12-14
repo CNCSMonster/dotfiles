@@ -75,4 +75,19 @@ for script in install-fonts.sh install-lua-lsp.sh; do
     [ ! -s "$TMP/err" ] || fail "$script success path stderr"
 done
 [ ! -s "$FORBIDDEN_LOG" ] || fail 'attempted network/package operation'
-echo 'PASS: 7 isolated offline caller checks'
+# A clean macOS installation supplies curl but not wget. Isolate PATH so
+# the host's wget cannot hide a missing downloader in the fixture.
+mkdir "$TMP/curl-only"
+for cmd in bash dirname mkdir mktemp rm cat chmod; do
+    ln -s "$(type -P "$cmd")" "$TMP/curl-only/$cmd"
+done
+cp "$TMP/bin/wget" "$TMP/curl-only/curl"
+cp "$TMP/bin/tar" "$TMP/curl-only/tar"
+printf '#!/bin/bash\ncase "$1" in -s) echo Darwin;; -m) echo arm64;; esac\n' >"$TMP/curl-only/uname"
+chmod +x "$TMP/curl-only/uname"
+: >"$DOWNLOAD_LOG"
+PATH="$TMP/curl-only" MODE=download-success HOME="$TMP/mac" bash "$TMP/scripts/install-lua-lsp.sh" >"$TMP/out" 2>"$TMP/err"
+[[ -x "$TMP/mac/.local/bin/lua-language-server" ]] || fail 'curl-only Lua installation skipped'
+[[ $(wc -l <"$DOWNLOAD_LOG") -eq 2 ]] || fail 'curl fallback lost mirror ordering'
+grep -q 'second.example/.*darwin-arm64.tar.gz$' "$DOWNLOAD_LOG" || fail 'wrong macOS asset'
+echo 'PASS: 8 isolated offline caller checks'

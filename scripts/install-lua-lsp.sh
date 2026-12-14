@@ -62,11 +62,18 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 echo "下载 lua-language-server ${VERSION} (${ASSET})..."
 
 downloaded=false
+download_asset() {
+    if command -v wget >/dev/null 2>&1; then
+        wget --tries=2 --timeout=180 --connect-timeout=15 "$1" -O "$2" 2>/dev/null
+    else
+        curl -fsSL --retry 1 --max-time 180 --connect-timeout 15 -o "$2" "$1"
+    fi
+}
 lua_url="https://github.com/LuaLS/lua-language-server/releases/download/${VERSION}/${ASSET}"
 candidates="$("$SCRIPT_DIR/github-mirror-urls.sh" "$lua_url")" || exit "$?"
 while IFS= read -r cand; do
     echo "尝试下载: $cand"
-    if wget --tries=2 --timeout=180 --connect-timeout=15 "$cand" -O "$TMP_DIR/$ASSET" 2>/dev/null; then
+    if download_asset "$cand" "$TMP_DIR/$ASSET"; then
         downloaded=true
         break
     fi
